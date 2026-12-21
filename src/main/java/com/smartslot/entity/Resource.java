@@ -25,6 +25,9 @@ public class Resource {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal pricePerHour;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
@@ -87,6 +90,18 @@ public class Resource {
 
     public List<Booking> getBookings() {
         return bookings;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public void setBookings(List<Booking> bookings) {
+        this.bookings = bookings;
     }
 
     public void addBooking(Booking booking) {
