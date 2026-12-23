@@ -1,8 +1,10 @@
+
 package com.smartslot.controller;
 
 import com.smartslot.dto.ResourceRequest;
 import com.smartslot.dto.ResourceResponse;
 import com.smartslot.service.ResourceService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,27 +19,23 @@ public class ResourceController {
         this.resourceService = resourceService;
     }
 
-    // Get all resources
     @GetMapping
     public List<ResourceResponse> getAllResources() {
         return resourceService.getAllResources();
     }
 
-    // Get resource by ID
     @GetMapping("/{id}")
     public ResourceResponse getResourceById(@PathVariable Long id) {
         return resourceService.getResourceById(id);
     }
 
-    // Create resource
     @PostMapping
     public ResourceResponse createResource(
-            @RequestBody ResourceRequest request) {
+            @Valid @RequestBody ResourceRequest request) {
 
         return resourceService.createResource(request);
     }
 
-    // Update resource
     @PatchMapping("/{id}")
     public ResourceResponse updateResource(
             @PathVariable Long id,
@@ -46,10 +44,8 @@ public class ResourceController {
         return resourceService.updateResource(id, request);
     }
 
-    // Deactivate resource
     @PatchMapping("/{id}/deactivate")
     public void deactivateResource(@PathVariable Long id) {
-
         resourceService.deactivateResource(id);
     }
 }

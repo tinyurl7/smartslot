@@ -1,10 +1,15 @@
+
 package com.smartslot.dto;
 
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public class BookingTimeUpdateRequest {
 
+    @NotNull(message = "Start time is required")
     private LocalDateTime startTime;
+
+    @NotNull(message = "End time is required")
     private LocalDateTime endTime;
 
     public BookingTimeUpdateRequest() {

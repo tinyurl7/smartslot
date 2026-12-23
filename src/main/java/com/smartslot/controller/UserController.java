@@ -4,6 +4,7 @@ package com.smartslot.controller;
 import com.smartslot.dto.UserRequest;
 import com.smartslot.dto.UserResponse;
 import com.smartslot.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,7 +30,9 @@ public class UserController {
     }
 
     @PostMapping
-    public UserResponse createUser(@RequestBody UserRequest request) {
+    public UserResponse createUser(
+            @Valid @RequestBody UserRequest request) {
+
         return userService.createUser(request);
     }
 

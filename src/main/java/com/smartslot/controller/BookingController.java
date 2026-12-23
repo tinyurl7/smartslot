@@ -5,6 +5,7 @@ import com.smartslot.dto.BookingRequest;
 import com.smartslot.dto.BookingResponse;
 import com.smartslot.dto.BookingTimeUpdateRequest;
 import com.smartslot.service.BookingService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class BookingController {
 
     @PostMapping
     public BookingResponse createBooking(
-            @RequestBody BookingRequest request) {
+            @Valid @RequestBody BookingRequest request) {
 
         return bookingService.createBooking(request);
     }
@@ -44,7 +45,7 @@ public class BookingController {
     @PatchMapping("/{id}/time")
     public BookingResponse updateBookingTimeSlot(
             @PathVariable Long id,
-            @RequestBody BookingTimeUpdateRequest request) {
+            @Valid @RequestBody BookingTimeUpdateRequest request) {
 
         return bookingService.updateBookingTimeSlot(
                 id,
