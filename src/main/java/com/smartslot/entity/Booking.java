@@ -38,6 +38,15 @@ public class Booking {
 
     public Booking() {}
 
+    public Booking(LocalDateTime startTime, LocalDateTime endTime) {
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
     public User getCustomer() {
         return customer;
     }
