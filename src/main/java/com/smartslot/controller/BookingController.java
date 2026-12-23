@@ -1,10 +1,10 @@
+
 package com.smartslot.controller;
 
 import com.smartslot.dto.BookingRequest;
 import com.smartslot.dto.BookingResponse;
 import com.smartslot.dto.BookingTimeUpdateRequest;
 import com.smartslot.service.BookingService;
-
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,26 +19,23 @@ public class BookingController {
         this.bookingService = bookingService;
     }
 
-    // Create a new booking
-    @PostMapping
-    public BookingResponse createBooking(@RequestBody BookingRequest request) {
-        return bookingService.createBooking(request);
-    }
-
-    // Get all bookings
     @GetMapping
     public List<BookingResponse> getAllBookings() {
         return bookingService.getAllBookings();
     }
 
-    // Get booking by ID
     @GetMapping("/{id}")
     public BookingResponse getBookingById(@PathVariable Long id) {
-        return bookingService.getBookingById(id)
-                .orElseThrow();
+        return bookingService.getBookingById(id);
     }
 
-    // Cancel a booking
+    @PostMapping
+    public BookingResponse createBooking(
+            @RequestBody BookingRequest request) {
+
+        return bookingService.createBooking(request);
+    }
+
     @PutMapping("/{id}/cancel")
     public BookingResponse cancelBooking(@PathVariable Long id) {
         return bookingService.cancelBooking(id);

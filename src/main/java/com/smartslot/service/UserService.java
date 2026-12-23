@@ -1,14 +1,14 @@
+
 package com.smartslot.service;
 
 import com.smartslot.dto.UserRequest;
 import com.smartslot.dto.UserResponse;
 import com.smartslot.entity.User;
+import com.smartslot.exception.UserNotFoundException;
 import com.smartslot.repository.UserRepository;
-
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class UserService {
@@ -20,7 +20,6 @@ public class UserService {
     }
 
     private UserResponse mapToResponse(User user) {
-
         UserResponse response = new UserResponse();
 
         response.setId(user.getId());
@@ -32,23 +31,23 @@ public class UserService {
         return response;
     }
 
-    // Get all users
     public List<UserResponse> getAllUsers() {
-
         return userRepository.findAll()
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
-    // Get user by ID
-    public Optional<UserResponse> getUserById(Long id) {
+    public UserResponse getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with id: " + id
+                        ));
 
-        return userRepository.findById(id)
-                .map(this::mapToResponse);
+        return mapToResponse(user);
     }
 
-    // Create a new user
     public UserResponse createUser(UserRequest request) {
 
         User user = new User();
@@ -57,18 +56,19 @@ public class UserService {
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
         user.setRole(request.getRole());
-        user.setActive(true);
 
         User savedUser = userRepository.save(user);
 
         return mapToResponse(savedUser);
     }
 
-    // Update user profile
-    public UserResponse updateUser(Long id, UserRequest request) {
+    public UserResponse updateUser(Long userId, UserRequest request) {
 
-        User existingUser = userRepository.findById(id)
-                .orElseThrow();
+        User existingUser = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with id: " + userId
+                        ));
 
         if (request.getName() != null) {
             existingUser.setName(request.getName());
@@ -83,10 +83,13 @@ public class UserService {
         return mapToResponse(savedUser);
     }
 
-    public void deactivateUser(Long id) {
+    public void deactivateUser(Long userId) {
 
-        User user = userRepository.findById(id)
-                .orElseThrow();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with id: " + userId
+                        ));
 
         user.setActive(false);
 
