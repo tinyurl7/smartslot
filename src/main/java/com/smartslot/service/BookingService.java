@@ -1,3 +1,4 @@
+
 package com.smartslot.service;
 
 import com.smartslot.dto.BookingRequest;
@@ -6,6 +7,9 @@ import com.smartslot.entity.Booking;
 import com.smartslot.entity.BookingStatus;
 import com.smartslot.entity.Resource;
 import com.smartslot.entity.User;
+import com.smartslot.exception.BookingNotFoundException;
+import com.smartslot.exception.ResourceNotFoundException;
+import com.smartslot.exception.UserNotFoundException;
 import com.smartslot.repository.BookingRepository;
 import com.smartslot.repository.ResourceRepository;
 import com.smartslot.repository.UserRepository;
@@ -13,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class BookingService {
@@ -32,6 +35,20 @@ public class BookingService {
         this.resourceRepository = resourceRepository;
     }
 
+    private BookingResponse mapToResponse(Booking booking) {
+
+        BookingResponse response = new BookingResponse();
+
+        response.setId(booking.getId());
+        response.setCustomerId(booking.getCustomer().getId());
+        response.setResourceId(booking.getResource().getId());
+        response.setStartTime(booking.getStartTime());
+        response.setEndTime(booking.getEndTime());
+        response.setStatus(booking.getStatus());
+
+        return response;
+    }
+
     public List<BookingResponse> getAllBookings() {
         return bookingRepository.findAll()
                 .stream()
@@ -39,33 +56,38 @@ public class BookingService {
                 .toList();
     }
 
-    public Optional<BookingResponse> getBookingById(Long id) {
-        return bookingRepository.findById(id)
-                .map(this::mapToResponse);
+    public BookingResponse getBookingById(Long bookingId) {
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() ->
+                        new BookingNotFoundException(
+                                "Booking not found with id: " + bookingId
+                        ));
+
+        return mapToResponse(booking);
     }
 
     public BookingResponse createBooking(BookingRequest request) {
 
-        Long customerId = request.getCustomerId();
-        Long resourceId = request.getResourceId();
+        LocalDateTime startTime = request.getStartTime();
+        LocalDateTime endTime = request.getEndTime();
 
-        Booking booking = new Booking(
-                request.getStartTime(),
-                request.getEndTime()
-        );
-
-        if (booking.getStartTime() == null ||
-                booking.getEndTime() == null ||
-                !booking.getStartTime().isBefore(booking.getEndTime())) {
-
+        if (startTime == null || endTime == null ||
+                !startTime.isBefore(endTime)) {
             throw new IllegalArgumentException("Invalid booking time");
         }
 
-        User customer = userRepository.findById(customerId)
-                .orElseThrow();
+        User customer = userRepository.findById(request.getCustomerId())
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "Customer not found with id: " + request.getCustomerId()
+                        ));
 
-        Resource resource = resourceRepository.findById(resourceId)
-                .orElseThrow();
+        Resource resource = resourceRepository.findById(request.getResourceId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Resource not found with id: " + request.getResourceId()
+                        ));
 
         if (!resource.isActive()) {
             throw new IllegalStateException("Resource is not active");
@@ -73,36 +95,45 @@ public class BookingService {
 
         boolean hasOverlap = bookingRepository
                 .existsByResource_IdAndStatusInAndStartTimeBeforeAndEndTimeAfter(
-                        resourceId,
+                        resource.getId(),
                         List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED),
-                        booking.getEndTime(),
-                        booking.getStartTime()
+                        endTime,
+                        startTime
                 );
 
         if (hasOverlap) {
             throw new IllegalStateException(
-                    "Resource is already booked for this time slot"
+                    "Requested time slot is already booked"
             );
         }
 
+        Booking booking = new Booking();
+
         booking.setCustomer(customer);
         booking.setResource(resource);
+        booking.setStartTime(startTime);
+        booking.setEndTime(endTime);
+
+        // The server decides the initial booking status.
         booking.setStatus(BookingStatus.PENDING);
 
         Booking savedBooking = bookingRepository.save(booking);
 
         return mapToResponse(savedBooking);
     }
-    public BookingResponse cancelBooking(Long id) {
 
-        Booking booking = bookingRepository.findById(id)
-                .orElseThrow();
+    public BookingResponse cancelBooking(Long bookingId) {
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() ->
+                        new BookingNotFoundException(
+                                "Booking not found with id: " + bookingId
+                        ));
 
         if (booking.getStatus() == BookingStatus.CANCELLED ||
                 booking.getStatus() == BookingStatus.COMPLETED) {
-
             throw new IllegalStateException(
-                    "Booking cannot be cancelled"
+                    "Booking cannot be cancelled in its current status"
             );
         }
 
@@ -119,20 +150,20 @@ public class BookingService {
             LocalDateTime newEndTime) {
 
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new BookingNotFoundException(
+                                "Booking not found with id: " + bookingId
+                        ));
 
         if (booking.getStatus() != BookingStatus.PENDING &&
                 booking.getStatus() != BookingStatus.CONFIRMED) {
-
             throw new IllegalStateException(
-                    "Booking time cannot be updated"
+                    "Booking time cannot be updated in its current status"
             );
         }
 
-        if (newStartTime == null ||
-                newEndTime == null ||
+        if (newStartTime == null || newEndTime == null ||
                 !newStartTime.isBefore(newEndTime)) {
-
             throw new IllegalArgumentException("Invalid booking time");
         }
 
@@ -162,19 +193,4 @@ public class BookingService {
 
         return mapToResponse(savedBooking);
     }
-
-    private BookingResponse mapToResponse(Booking booking) {
-
-        BookingResponse response = new BookingResponse();
-
-        response.setId(booking.getId());
-        response.setCustomerId(booking.getCustomer().getId());
-        response.setResourceId(booking.getResource().getId());
-        response.setStartTime(booking.getStartTime());
-        response.setEndTime(booking.getEndTime());
-        response.setStatus(booking.getStatus());
-
-        return response;
-    }
-
 }

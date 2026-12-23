@@ -1,15 +1,16 @@
 package com.smartslot.service;
 
+import com.smartslot.dto.ResourceRequest;
 import com.smartslot.dto.ResourceResponse;
 import com.smartslot.entity.Resource;
 import com.smartslot.entity.User;
+import com.smartslot.exception.ResourceNotFoundException;
+import com.smartslot.exception.UserNotFoundException;
 import com.smartslot.repository.ResourceRepository;
 import com.smartslot.repository.UserRepository;
 import org.springframework.stereotype.Service;
-import com.smartslot.dto.ResourceRequest;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ResourceService {
@@ -17,11 +18,30 @@ public class ResourceService {
     private final ResourceRepository resourceRepository;
     private final UserRepository userRepository;
 
-    public ResourceService(ResourceRepository resourceRepository,
-                           UserRepository userRepository) {
+    public ResourceService(
+            ResourceRepository resourceRepository,
+            UserRepository userRepository) {
+
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
     }
+
+
+    private ResourceResponse mapToResponse(Resource resource) {
+
+        ResourceResponse response = new ResourceResponse();
+
+        response.setId(resource.getId());
+        response.setName(resource.getName());
+        response.setDescription(resource.getDescription());
+        response.setLocation(resource.getLocation());
+        response.setPricePerHour(resource.getPricePerHour());
+        response.setOwnerId(resource.getOwner().getId());
+        response.setActive(resource.isActive());
+
+        return response;
+    }
+
 
     public List<ResourceResponse> getAllResources() {
 
@@ -30,15 +50,28 @@ public class ResourceService {
                 .map(this::mapToResponse)
                 .toList();
     }
-    public Optional<ResourceResponse> getResourceById(Long id) {
 
-        return resourceRepository.findById(id)
-                .map(this::mapToResponse);
+
+    public ResourceResponse getResourceById(Long id) {
+
+        Resource resource = resourceRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Resource not found with id: " + id
+                        )
+                );
+
+        return mapToResponse(resource);
     }
+
     public ResourceResponse createResource(ResourceRequest request) {
 
         User owner = userRepository.findById(request.getOwnerId())
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "Owner not found with id: " + request.getOwnerId()
+                        )
+                );
 
         Resource resource = new Resource(
                 request.getName(),
@@ -54,10 +87,16 @@ public class ResourceService {
         return mapToResponse(savedResource);
     }
 
-    public ResourceResponse updateResource(Long resourceId, ResourceRequest request) {
+    public ResourceResponse updateResource(
+            Long resourceId,
+            ResourceRequest request) {
 
         Resource existingResource = resourceRepository.findById(resourceId)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Resource not found with id: " + resourceId
+                        )
+                );
 
         if (request.getName() != null) {
             existingResource.setName(request.getName());
@@ -81,21 +120,16 @@ public class ResourceService {
     }
 
     public void deactivateResource(Long resourceId) {
-        Resource resource = resourceRepository.findById(resourceId)
-                .orElseThrow();
-        resource.setActive(false);
-        resourceRepository.save(resource);
-    }
 
-    private ResourceResponse mapToResponse(Resource resource) {
-        ResourceResponse resourceResponse = new ResourceResponse();
-        resourceResponse.setId(resource.getId());
-        resourceResponse.setName(resource.getName());
-        resourceResponse.setDescription(resource.getDescription());
-        resourceResponse.setLocation(resource.getLocation());
-        resourceResponse.setPricePerHour(resource.getPricePerHour());
-        resourceResponse.setOwnerId(resource.getOwner().getId());
-        resourceResponse.setActive(resource.isActive());
-        return resourceResponse;
+        Resource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Resource not found with id: " + resourceId
+                        )
+                );
+
+        resource.setActive(false);
+
+        resourceRepository.save(resource);
     }
 }
