@@ -1,7 +1,10 @@
 package com.smartslot.service;
 
+import com.smartslot.dto.UserRequest;
+import com.smartslot.dto.UserResponse;
 import com.smartslot.entity.User;
 import com.smartslot.repository.UserRepository;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,37 +19,77 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    private UserResponse mapToResponse(User user) {
+
+        UserResponse response = new UserResponse();
+
+        response.setId(user.getId());
+        response.setName(user.getName());
+        response.setEmail(user.getEmail());
+        response.setRole(user.getRole());
+        response.setActive(user.getActive());
+
+        return response;
     }
 
-    public Optional<User> getUserById(Long id) {
-        return userRepository.findById(id);
+    // Get all users
+    public List<UserResponse> getAllUsers() {
+
+        return userRepository.findAll()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
     }
 
-    public User createUser(User user) {
-        return userRepository.save(user);
+    // Get user by ID
+    public Optional<UserResponse> getUserById(Long id) {
+
+        return userRepository.findById(id)
+                .map(this::mapToResponse);
     }
 
-    public User updateUser(Long id, User updatedUser) {
+    // Create a new user
+    public UserResponse createUser(UserRequest request) {
+
+        User user = new User();
+
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword());
+        user.setRole(request.getRole());
+        user.setActive(true);
+
+        User savedUser = userRepository.save(user);
+
+        return mapToResponse(savedUser);
+    }
+
+    // Update user profile
+    public UserResponse updateUser(Long id, UserRequest request) {
 
         User existingUser = userRepository.findById(id)
                 .orElseThrow();
 
-        if (updatedUser.getName() != null) {
-            existingUser.setName(updatedUser.getName());
-        }
-        if (updatedUser.getEmail() != null) {
-            existingUser.setEmail(updatedUser.getEmail());
+        if (request.getName() != null) {
+            existingUser.setName(request.getName());
         }
 
-        return userRepository.save(existingUser);
+        if (request.getEmail() != null) {
+            existingUser.setEmail(request.getEmail());
+        }
+
+        User savedUser = userRepository.save(existingUser);
+
+        return mapToResponse(savedUser);
     }
 
-    public void deleteUser(Long id) {
+    public void deactivateUser(Long id) {
+
         User user = userRepository.findById(id)
                 .orElseThrow();
 
-        userRepository.delete(user);
+        user.setActive(false);
+
+        userRepository.save(user);
     }
 }
