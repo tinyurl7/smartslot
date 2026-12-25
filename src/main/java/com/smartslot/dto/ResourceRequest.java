@@ -1,12 +1,31 @@
+
 package com.smartslot.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
 public class ResourceRequest {
+
+    @NotBlank(message = "Resource name is required")
+    @Size(max = 100, message = "Resource name cannot exceed 100 characters")
     private String name;
+
+    @Size(max = 500, message = "Description cannot exceed 500 characters")
     private String description;
+
+    @NotBlank(message = "Resource location is required")
     private String location;
+
+    @NotNull(message = "Price per hour is required")
+    @Positive(message = "Price per hour must be greater than zero")
     private BigDecimal pricePerHour;
+
+    @NotNull(message = "Owner ID is required")
+    @Positive(message = "Owner ID must be greater than zero")
     private Long ownerId;
 
     public ResourceRequest() {
