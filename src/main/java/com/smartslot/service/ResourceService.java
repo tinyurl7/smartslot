@@ -1,3 +1,4 @@
+
 package com.smartslot.service;
 
 import com.smartslot.dto.ResourceRequest;
@@ -8,10 +9,12 @@ import com.smartslot.exception.ResourceNotFoundException;
 import com.smartslot.exception.UserNotFoundException;
 import com.smartslot.repository.ResourceRepository;
 import com.smartslot.repository.UserRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Slf4j
 @Service
 public class ResourceService {
 
@@ -25,7 +28,6 @@ public class ResourceService {
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
     }
-
 
     private ResourceResponse mapToResponse(Resource resource) {
 
@@ -42,7 +44,6 @@ public class ResourceService {
         return response;
     }
 
-
     public List<ResourceResponse> getAllResources() {
 
         return resourceRepository.findAll()
@@ -51,15 +52,16 @@ public class ResourceService {
                 .toList();
     }
 
-
     public ResourceResponse getResourceById(Long id) {
 
         Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: " + id
-                        )
-                );
+                .orElseThrow(() -> {
+                    log.warn("Resource not found. Resource ID: {}", id);
+
+                    return new ResourceNotFoundException(
+                            "Resource not found with id: " + id
+                    );
+                });
 
         return mapToResponse(resource);
     }
@@ -67,11 +69,14 @@ public class ResourceService {
     public ResourceResponse createResource(ResourceRequest request) {
 
         User owner = userRepository.findById(request.getOwnerId())
-                .orElseThrow(() ->
-                        new UserNotFoundException(
-                                "Owner not found with id: " + request.getOwnerId()
-                        )
-                );
+                .orElseThrow(() -> {
+                    log.warn("Resource creation failed. Owner not found. Owner ID: {}",
+                            request.getOwnerId());
+
+                    return new UserNotFoundException(
+                            "Owner not found with id: " + request.getOwnerId()
+                    );
+                });
 
         Resource resource = new Resource(
                 request.getName(),
@@ -84,6 +89,9 @@ public class ResourceService {
 
         Resource savedResource = resourceRepository.save(resource);
 
+        log.info("Resource created successfully. Resource ID: {}, Owner ID: {}",
+                savedResource.getId(), owner.getId());
+
         return mapToResponse(savedResource);
     }
 
@@ -92,11 +100,14 @@ public class ResourceService {
             ResourceRequest request) {
 
         Resource existingResource = resourceRepository.findById(resourceId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: " + resourceId
-                        )
-                );
+                .orElseThrow(() -> {
+                    log.warn("Resource update failed. Resource ID: {} not found",
+                            resourceId);
+
+                    return new ResourceNotFoundException(
+                            "Resource not found with id: " + resourceId
+                    );
+                });
 
         if (request.getName() != null) {
             existingResource.setName(request.getName());
@@ -116,20 +127,29 @@ public class ResourceService {
 
         Resource savedResource = resourceRepository.save(existingResource);
 
+        log.info("Resource updated successfully. Resource ID: {}",
+                savedResource.getId());
+
         return mapToResponse(savedResource);
     }
 
     public void deactivateResource(Long resourceId) {
 
         Resource resource = resourceRepository.findById(resourceId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: " + resourceId
-                        )
-                );
+                .orElseThrow(() -> {
+                    log.warn("Resource deactivation failed. Resource ID: {} not found",
+                            resourceId);
+
+                    return new ResourceNotFoundException(
+                            "Resource not found with id: " + resourceId
+                    );
+                });
 
         resource.setActive(false);
 
         resourceRepository.save(resource);
+
+        log.info("Resource deactivated successfully. Resource ID: {}",
+                resourceId);
     }
 }

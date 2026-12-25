@@ -13,10 +13,13 @@ import com.smartslot.exception.UserNotFoundException;
 import com.smartslot.repository.BookingRepository;
 import com.smartslot.repository.ResourceRepository;
 import com.smartslot.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
 
 @Service
 public class BookingService {
@@ -24,6 +27,9 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final ResourceRepository resourceRepository;
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(BookingService.class);
 
     public BookingService(
             BookingRepository bookingRepository,
@@ -69,6 +75,7 @@ public class BookingService {
 
     public BookingResponse createBooking(BookingRequest request) {
 
+        logger.info("Booking creation requested");
         LocalDateTime startTime = request.getStartTime();
         LocalDateTime endTime = request.getEndTime();
 
@@ -102,6 +109,11 @@ public class BookingService {
                 );
 
         if (hasOverlap) {
+            logger.warn(
+                    "Booking rejected: Resource ID {} already has a booking in the requested time slot",
+                    request.getResourceId()
+            );
+
             throw new IllegalStateException(
                     "Requested time slot is already booked"
             );
@@ -118,6 +130,9 @@ public class BookingService {
         booking.setStatus(BookingStatus.PENDING);
 
         Booking savedBooking = bookingRepository.save(booking);
+
+        logger.info("Booking created successfully with ID: {}",
+                savedBooking.getId());
 
         return mapToResponse(savedBooking);
     }
@@ -140,6 +155,9 @@ public class BookingService {
         booking.setStatus(BookingStatus.CANCELLED);
 
         Booking savedBooking = bookingRepository.save(booking);
+
+        logger.info("Booking cancelled successfully. Booking ID: {}",
+                savedBooking.getId());
 
         return mapToResponse(savedBooking);
     }
@@ -181,6 +199,10 @@ public class BookingService {
                 );
 
         if (hasOverlap) {
+            logger.warn(
+                    "Booking time update rejected. Booking ID: {}",
+                    bookingId
+            );
             throw new IllegalStateException(
                     "Requested time slot is already booked"
             );
@@ -190,6 +212,9 @@ public class BookingService {
         booking.setEndTime(newEndTime);
 
         Booking savedBooking = bookingRepository.save(booking);
+
+        logger.info("Booking time updated successfully. Booking ID: {}",
+                savedBooking.getId());
 
         return mapToResponse(savedBooking);
     }
